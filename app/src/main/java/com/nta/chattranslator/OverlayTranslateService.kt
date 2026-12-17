@@ -14,6 +14,7 @@ import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -158,7 +159,7 @@ class OverlayTranslateService : Service() {
             height,
             density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            reader.surface,
+            null,
             null,
             mainHandler
         )
@@ -451,34 +452,41 @@ class OverlayTranslateService : Service() {
 
     private fun captureScreenJpeg(): ByteArray? {
         val reader = imageReader ?: return null
-        var image = reader.acquireLatestImage()
-        if (image == null) {
-            try {
-                Thread.sleep(70)
-            } catch (_: InterruptedException) {
-            }
-            image = reader.acquireLatestImage()
-        }
-        if (image == null) return null
+        val vd = virtualDisplay ?: return null
 
+        var image: Image? = null
         var fullBitmap: Bitmap? = null
         var croppedBitmap: Bitmap? = null
         return try {
-            val plane = image.planes[0]
+            reader.acquireLatestImage()?.close()
+            vd.surface = reader.surface
+
+            for (attempt in 0 until 5) {
+                try {
+                    Thread.sleep(60)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                image = reader.acquireLatestImage()
+                if (image != null) break
+            }
+
+            val img = image ?: return null
+            val plane = img.planes[0]
             val buffer = plane.buffer
             val pixelStride = plane.pixelStride
             val rowStride = plane.rowStride
-            val rowPadding = rowStride - pixelStride * image.width
+            val rowPadding = rowStride - pixelStride * img.width
 
             fullBitmap = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height,
+                img.width + rowPadding / pixelStride,
+                img.height,
                 Bitmap.Config.ARGB_8888
             )
             fullBitmap.copyPixelsFromBuffer(buffer)
 
-            val cropWidth = image.width.coerceAtMost(fullBitmap.width)
-            val cropHeight = ((image.height * 0.78f).toInt()).coerceIn(1, fullBitmap.height)
+            val cropWidth = img.width.coerceAtMost(fullBitmap.width)
+            val cropHeight = ((img.height * 0.78f).toInt()).coerceIn(1, fullBitmap.height)
             croppedBitmap = Bitmap.createBitmap(fullBitmap, 0, 0, cropWidth, cropHeight)
 
             val out = ByteArrayOutputStream()
@@ -487,7 +495,11 @@ class OverlayTranslateService : Service() {
         } catch (_: Exception) {
             null
         } finally {
-            image.close()
+            try {
+                vd.surface = null
+            } catch (_: Exception) {
+            }
+            image?.close()
             croppedBitmap?.recycle()
             fullBitmap?.recycle()
         }
@@ -520,6 +532,7 @@ class OverlayTranslateService : Service() {
 
     private fun releaseProjection() {
         try {
+            virtualDisplay?.surface = null
             virtualDisplay?.release()
         } catch (_: Exception) {
         }
