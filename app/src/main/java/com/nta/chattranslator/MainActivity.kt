@@ -143,9 +143,7 @@ class MainActivity : AppCompatActivity() {
                 if (res.hasUpdate && !res.apkUrl.isNullOrBlank()) {
                     AlertDialog.Builder(this)
                         .setTitle("Có bản cập nhật v${res.latestVersion}")
-                        .setMessage("${res.message}
-
-Tải và cài đè ngay? (Giữ nguyên API Key & cài đặt)")
+                        .setMessage("${res.message}\n\nTải và cài đè ngay? (Giữ nguyên API Key & cài đặt)")
                         .setPositiveButton("Cập nhật") { _, _ ->
                             downloadAndInstall(res.apkUrl)
                         }
