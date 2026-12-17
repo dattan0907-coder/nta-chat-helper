@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NTA Chat AI</string>
+    <string name="accessibility_service_label">NTA Chat AI - Đọc/Dán ô chat</string>
+    <string name="accessibility_service_desc">Đọc câu tiếng Việt bạn gõ trong ô chat game và thay thế trực tiếp bằng bản dịch tự nhiên.</string>
+</resources>
