@@ -19,11 +19,34 @@ object Prefs {
         "ZH_TW (Đài Loan Phồn thể)"
     )
 
-    val TONES = listOf("FRIENDLY", "SHORT", "BANTER")
+    val TONES = listOf(
+        "AUTO",
+        "TRASHTALK",
+        "BANTER",
+        "FRIENDLY",
+        "SHORT",
+        "DIPLOMATIC",
+        "HYPE"
+    )
+
+    val TONE_SHORT_LABELS = mapOf(
+        "AUTO" to "Vibe:AUTO",
+        "TRASHTALK" to "Chửi gắt",
+        "BANTER" to "Cà khịa",
+        "FRIENDLY" to "Thân thiện",
+        "SHORT" to "Ngắn gọn",
+        "DIPLOMATIC" to "Ngoại giao",
+        "HYPE" to "Cổ vũ"
+    )
+
     val TONE_LABELS = listOf(
+        "AUTO (Tự nhận diện giọng điệu theo đoạn chat)",
+        "Chửi nhau / Gắt / Toxic bản địa",
+        "Cà khịa / Khiêu khích / Mỉa mai",
         "Thân thiện / Đồng minh",
-        "Ngắn gọn / Chiến thuật",
-        "Cà khịa nhẹ / Vui vẻ"
+        "Ngắn gọn / Call chiến thuật",
+        "Ngoại giao / Lịch sự / Thương lượng",
+        "Hào hứng / Khen ngợi / Cổ vũ"
     )
 
     private fun prefs(context: Context) =
@@ -54,9 +77,12 @@ object Prefs {
     }
 
     fun getTone(context: Context): String =
-        prefs(context).getString(KEY_TONE, "FRIENDLY") ?: "FRIENDLY"
+        prefs(context).getString(KEY_TONE, "AUTO") ?: "AUTO"
 
     fun setTone(context: Context, tone: String) {
         prefs(context).edit().putString(KEY_TONE, tone).apply()
     }
+
+    fun getToneShortLabel(tone: String): String =
+        TONE_SHORT_LABELS[tone] ?: "Vibe:AUTO"
 }

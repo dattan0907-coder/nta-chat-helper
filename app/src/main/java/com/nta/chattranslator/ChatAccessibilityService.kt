@@ -21,11 +21,9 @@ class ChatAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Lightweight: no heavy processing on events
     }
 
     override fun onInterrupt() {
-        // No-op
     }
 
     override fun onDestroy() {

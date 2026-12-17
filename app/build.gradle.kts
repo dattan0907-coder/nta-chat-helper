@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val appVerCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 2
+val appVerName = (project.findProperty("appVersionName") as String?) ?: "1.1.0"
+
 android {
     namespace = "com.nta.chattranslator"
     compileSdk = 34
@@ -11,8 +14,8 @@ android {
         applicationId = "com.nta.chattranslator"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVerCode
+        versionName = appVerName
     }
 
     buildTypes {

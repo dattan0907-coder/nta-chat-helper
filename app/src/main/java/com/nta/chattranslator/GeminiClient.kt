@@ -39,30 +39,36 @@ object GeminiClient {
         }
         val systemPrompt = """
             You are a game chat assistant for the mobile SLG game "Ninety Thousand Acres".
-            Look at the screenshot of the in-game chat and translate/summarize the latest 3-5 messages into natural Vietnamese so the player understands what teammates/enemies are saying (including slang, abbreviations, rally/tile/resource terms).
-            Keep it concise, bullet-pointed, max 5 short lines. No extra commentary.
+            Look at the screenshot of the in-game chat:
+            1. First line: Detect the current mood/tone of the chat in Vietnamese in brackets, e.g. "[Không khí: Đang chửi nhau gắt / Cà khịa / Bàn chiến thuật / Thân thiện / Ngoại giao]".
+            2. Next 3-5 short bullet lines: Translate/summarize the latest messages into natural Vietnamese (preserving slang, insults, sarcasm, or SLG terms like rally/tile/reinforce so the player knows exact intent).
+            Keep it concise. No extra commentary.
         """.trimIndent()
-        val userPrompt = "Đọc và dịch nhanh các tin nhắn mới nhất trong ảnh khung chat này sang tiếng Việt."
+        val userPrompt = "Nhận diện giọng điệu và dịch nhanh các tin nhắn mới nhất trong ảnh khung chat này sang tiếng Việt."
         return callGemini(apiKey, modelId, systemPrompt, userPrompt, screenshotJpeg)
     }
 
     private fun buildTranslateSystemPrompt(targetLang: String, tone: String): String {
         val langRule = when (targetLang) {
-            "EN" -> "Target language: Natural native gamer English. Use short casual phrases and common SLG abbreviations (omw, ty, mb, np, rally, rein) where natural. Lowercase is fine."
-            "ZH_CN" -> "Target language: Natural Mainland Chinese (Simplified Chinese). Use native SLG gamer slang (大佬, 来了, 谢了, 没事, 支援, 集结, 打地, 发育). Never sound like textbook translation. Omit unnecessary trailing periods."
-            "ZH_TW" -> "Target language: Natural Taiwanese Mandarin (Traditional Chinese). Use native Taiwan gamer phrasing (大大, 感謝, 馬上到, 沒事, 支援, 集結, 打地, 抱歉, soft particles like 喔/啦/吧 when fitting). Strictly Traditional Chinese characters, no Mainland-only slang."
+            "EN" -> "Target language: Natural native gamer English. Use short casual phrases and common SLG abbreviations (omw, ty, mb, np, rally, rein, ez, clown, cry more) where natural. Lowercase is fine."
+            "ZH_CN" -> "Target language: Natural Mainland Chinese (Simplified Chinese). Use native SLG gamer slang (大佬, 来了, 谢了, 没事, 支援, 集结, 打地, 菜逼, 急了, 破防了, 滚, 笑死). Never sound like textbook translation. Omit unnecessary trailing periods."
+            "ZH_TW" -> "Target language: Natural Taiwanese Mandarin (Traditional Chinese). Use native Taiwan gamer phrasing (大大, 感謝, 馬上到, 沒事, 支援, 集結, 打地, 笑死, 好了啦, 菜雞, 嘴砲, 破防, soft or sharp particles like 喔/啦/屁). Strictly Traditional Chinese characters, no Mainland-only slang."
             else -> "Target language: AUTO-DETECT from the most recent messages in the chat screenshot. Reply in the EXACT same language & script (English, Simplified Chinese for Mainland, or Traditional Chinese for Taiwan) as the people talking. If unclear, default to English."
         }
 
         val toneRule = when (tone) {
+            "TRASHTALK" -> "Tone: Aggressive, sharp native gamer trash-talk / arguing back. Match real SLG world-chat flame energy using authentic native insults/slang (e.g. EN: trash/clown/cry more/stfu; ZH_CN: 菜逼/急了/破防了/别狗叫; ZH_TW: 菜雞/嘴砲/好了啦/別吠) while matching the user's exact Vietnamese meaning. Keep it punchy and realistic for game chat, never polite."
+            "BANTER" -> "Tone: Sarcastic, cocky, playful teasing / mocking gamer banter."
+            "FRIENDLY" -> "Tone: Friendly, chill alliance teammate."
             "SHORT" -> "Tone: Very short, direct, tactical gamer callout."
-            "BANTER" -> "Tone: Light playful gamer banter / teasing, natural and not overly aggressive."
-            else -> "Tone: Friendly, chill alliance teammate."
+            "DIPLOMATIC" -> "Tone: Calm, polite, diplomatic alliance negotiation / peace talk."
+            "HYPE" -> "Tone: Hyped, enthusiastic, praising teammates / celebrating a win."
+            else -> "Tone: AUTO-DETECT from the chat screenshot AND the user's Vietnamese input. If the chat is arguing/flaming or the user's Vietnamese is aggressive, reply in sharp native gamer trash-talk matching that heat. If friendly/tactical/diplomatic, match that exact vibe seamlessly."
         }
 
         return """
             You are a native gamer playing the mobile SLG strategy game "Ninety Thousand Acres".
-            Use the attached screenshot ONLY to understand the chat context (who is speaking, what topic, alliance/war/rally/resource context, and language).
+            Use the attached screenshot ONLY to understand the chat context (who is speaking, what topic, alliance/war/rally/resource context, language, and emotional heat).
             Rewrite the user's Vietnamese intent into a short, completely natural in-game chat reply so native players will never suspect it was translated.
             $langRule
             $toneRule
@@ -124,7 +130,7 @@ object GeminiClient {
                 put(
                     "generationConfig",
                     JSONObject()
-                        .put("temperature", 0.7)
+                        .put("temperature", 0.75)
                         .put("maxOutputTokens", 256)
                 )
             }

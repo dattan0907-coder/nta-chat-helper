@@ -262,6 +262,7 @@ class OverlayTranslateService : Service() {
 
         val view = LayoutInflater.from(this).inflate(R.layout.overlay_panel, null)
         val btnCycleLang = view.findViewById<Button>(R.id.btnCycleLang)
+        val btnCycleTone = view.findViewById<Button>(R.id.btnCycleTone)
         val btnClose = view.findViewById<Button>(R.id.btnClosePanel)
         val etInput = view.findViewById<EditText>(R.id.etQuickInput)
         val btnTranslate = view.findViewById<Button>(R.id.btnTranslateSend)
@@ -277,6 +278,15 @@ class OverlayTranslateService : Service() {
             val next = Prefs.LANGUAGES[(idx + 1) % Prefs.LANGUAGES.size]
             Prefs.setLang(this, next)
             btnCycleLang.text = next
+        }
+
+        btnCycleTone.text = Prefs.getToneShortLabel(Prefs.getTone(this))
+        btnCycleTone.setOnClickListener {
+            val cur = Prefs.getTone(this)
+            val idx = Prefs.TONES.indexOf(cur).coerceAtLeast(0)
+            val next = Prefs.TONES[(idx + 1) % Prefs.TONES.size]
+            Prefs.setTone(this, next)
+            btnCycleTone.text = Prefs.getToneShortLabel(next)
         }
 
         btnClose.setOnClickListener { removePanel() }

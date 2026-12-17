@@ -93,7 +93,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Giọng điệu"
+            android:text="Giọng điệu (AUTO tự bắt vibe đoạn chat)"
             android:textColor="#E2E8F0"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -167,6 +167,16 @@
             android:textAllCaps="false"
             android:textColor="#FFFFFF" />
 
+        <Button
+            android:id="@+id/btnCheckUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_btn_secondary"
+            android:text="Kiểm tra cập nhật (GitHub)"
+            android:textAllCaps="false"
+            android:textColor="#38BDF8" />
+
         <TextView
             android:id="@+id/tvStatus"
             android:layout_width="match_parent"
@@ -174,16 +184,6 @@
             android:layout_marginTop="14dp"
             android:text="Trạng thái: Chưa chạy"
             android:textColor="#94A3B8"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Cách dùng trong game:
-• Bấm 1 chạm nút nổi: Tự lấy chữ tiếng Việt bạn vừa gõ trong ô chat game + chụp khung chat → dịch &amp; thay thẳng vào ô chat (nếu game chặn sẽ tự copy vào clipboard).
-• Nhấn giữ nút nổi (hoặc bấm khi ô chat trống): Mở bảng nhập nhanh, đổi ngôn ngữ, hoặc bấm Đọc khung chat để hiểu người nước ngoài đang nói gì."
-            android:textColor="#64748B"
             android:textSize="12sp" />
 
     </LinearLayout>

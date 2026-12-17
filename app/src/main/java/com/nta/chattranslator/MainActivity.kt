@@ -16,8 +16,10 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
@@ -28,6 +30,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStatus: TextView
     private lateinit var btnOverlayPerm: Button
     private lateinit var btnAccessPerm: Button
+    private lateinit var btnCheckUpdate: Button
+
+    private val updateExecutor = Executors.newSingleThreadExecutor()
 
     private val notifPermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -64,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         tvStatus = findViewById(R.id.tvStatus)
         btnOverlayPerm = findViewById(R.id.btnOverlayPerm)
         btnAccessPerm = findViewById(R.id.btnAccessPerm)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
 
         setupSpinners()
         loadPrefs()
@@ -110,11 +116,70 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Đã tắt hoàn toàn.", Toast.LENGTH_SHORT).show()
             updateStatus()
         }
+
+        btnCheckUpdate.setOnClickListener {
+            checkForUpdates()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         updateStatus()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        updateExecutor.shutdownNow()
+    }
+
+    private fun checkForUpdates() {
+        btnCheckUpdate.isEnabled = false
+        btnCheckUpdate.text = "Đang kiểm tra cập nhật..."
+        updateExecutor.execute {
+            val res = UpdateManager.checkLatestRelease(this)
+            runOnUiThread {
+                btnCheckUpdate.isEnabled = true
+                btnCheckUpdate.text = "Kiểm tra cập nhật (GitHub)"
+                if (res.hasUpdate && !res.apkUrl.isNullOrBlank()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Có bản cập nhật v${res.latestVersion}")
+                        .setMessage("${res.message}
+
+Tải và cài đè ngay? (Giữ nguyên API Key & cài đặt)")
+                        .setPositiveButton("Cập nhật") { _, _ ->
+                            downloadAndInstall(res.apkUrl)
+                        }
+                        .setNegativeButton("Để sau", null)
+                        .show()
+                } else {
+                    Toast.makeText(this, res.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstall(apkUrl: String) {
+        btnCheckUpdate.isEnabled = false
+        btnCheckUpdate.text = "Đang tải APK..."
+        updateExecutor.execute {
+            val file = UpdateManager.downloadApk(this, apkUrl)
+            runOnUiThread {
+                btnCheckUpdate.isEnabled = true
+                btnCheckUpdate.text = "Kiểm tra cập nhật (GitHub)"
+                if (file != null) {
+                    val launched = UpdateManager.installApk(this, file)
+                    if (!launched) {
+                        Toast.makeText(
+                            this,
+                            "Hãy bật 'Cho phép từ nguồn này' cho NTA Chat AI rồi bấm Cập nhật lại.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    Toast.makeText(this, "Tải file APK thất bại.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun setupSpinners() {
@@ -160,6 +225,7 @@ class MainActivity : AppCompatActivity() {
         val overlayOk = Settings.canDrawOverlays(this)
         val accessOk = ChatAccessibilityService.isRunning()
         val svcOk = OverlayTranslateService.isRunning
+        val ver = UpdateManager.getCurrentVersionName(this)
 
         btnOverlayPerm.text = if (overlayOk) {
             "1. Quyền hiển thị nổi: ĐÃ BẬT ✓"
@@ -173,6 +239,6 @@ class MainActivity : AppCompatActivity() {
             "2. Quyền Hỗ trợ (Đọc & Dán ô chat - Chưa bật)"
         }
 
-        tvStatus.text = "Trạng thái: ${if (svcOk) "ĐANG CHẠY" else "Chưa chạy"} | Model: ${Prefs.getModelId(this)}"
+        tvStatus.text = "v$ver | ${if (svcOk) "ĐANG CHẠY" else "Chưa chạy"} | Model: ${Prefs.getModelId(this)}"
     }
 }
